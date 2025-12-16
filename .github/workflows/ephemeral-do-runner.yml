@@ -26,7 +26,7 @@ jobs:
     steps:
       - name: Start DigitalOcean runner
         id: start
-        uses: digitalocean-github-action-runner@v1
+        uses: digitalocean/github-action-runner@v1
         with:
           digital-ocean-access-token: ${{ secrets.DIGITAL_OCEAN_ACCESS_TOKEN }}
           size: ${{ inputs.do_size }}
@@ -47,7 +47,7 @@ jobs:
     runs-on: [self-hosted, control-runner]
     steps:
       - name: Destroy droplet
-        uses: digitalocean-github-action-runner@v1
+        uses: digitalocean/github-action-runner@v1
         with:
           digital-ocean-access-token: ${{ secrets.DIGITAL_OCEAN_ACCESS_TOKEN }}
           do-droplet-id: ${{ needs.create-runner.outputs.droplet_id }}
