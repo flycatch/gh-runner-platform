@@ -1,0 +1,54 @@
+name: Ephemeral DO Runner
+on:
+  workflow_call:
+    inputs:
+      do_size:
+        required: false
+        default: "s-1vcpu-1gb"
+        type: string
+      do_region:
+        required: false
+        default: "nyc1"
+        type: string
+      job_command:
+        required: true
+        type: string
+    secrets:
+      DIGITAL_OCEAN_ACCESS_TOKEN:
+        required: true
+jobs:
+  create-runner:
+    name: Start DO runner
+    runs-on: [self-hosted, control-runner]
+    outputs:
+      label: ${{ steps.start.outputs.label }}
+      droplet_id: ${{ steps.start.outputs.do-droplet-id }}
+    steps:
+      - name: Start DigitalOcean runner
+        id: start
+        uses: digitalocean-github-action-runner@v1
+        with:
+          digital-ocean-access-token: ${{ secrets.DIGITAL_OCEAN_ACCESS_TOKEN }}
+          size: ${{ inputs.do_size }}
+          region: ${{ inputs.do_region }}
+  run-job:
+    name: Run job on ephemeral runner
+    needs: create-runner
+    runs-on: ${{ needs.create-runner.outputs.label }}
+    steps:
+      - name: Execute job
+        run: |
+          set -e
+          ${{ inputs.job_command }}
+  destroy-runner:
+    name: Destroy DO runner
+    if: always()
+    needs: [create-runner, run-job]
+    runs-on: [self-hosted, control-runner]
+    steps:
+      - name: Destroy droplet
+        uses: digitalocean-github-action-runner@v1
+        with:
+          digital-ocean-access-token: ${{ secrets.DIGITAL_OCEAN_ACCESS_TOKEN }}
+          do-droplet-id: ${{ needs.create-runner.outputs.droplet_id }}
+          state: "absent"
